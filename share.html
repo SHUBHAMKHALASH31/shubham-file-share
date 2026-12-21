@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shubham File Share — Badi File Bhejo</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Segoe UI',system-ui,sans-serif; background:#0a0f1a; color:#e8eef7; min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:28px 16px 40px; }
+  .logo { font-size:44px; }
+  h1 { font-size:30px; font-weight:800; margin-top:6px; text-align:center; }
+  h1 span { color:#f5c518; }
+  .by { color:#8fb8d8; margin-top:4px; font-size:15px; }
+  .tag { color:#b9c9dd; margin-top:10px; text-align:center; font-size:15px; line-height:1.5; max-width:420px; }
+  .drop { margin-top:26px; width:100%; max-width:440px; border:2px dashed #2e86ab; border-radius:18px; background:#0e1626; padding:38px 18px; text-align:center; cursor:pointer; transition:.2s; }
+  .drop:hover, .drop.over { border-color:#f5c518; background:#12203a; }
+  .drop .big { font-size:52px; }
+  .drop .t1 { font-size:19px; font-weight:700; margin-top:8px; }
+  .drop .t2 { color:#8fb8d8; font-size:14px; margin-top:4px; }
+  input[type=file] { display:none; }
+  .info { margin-top:18px; width:100%; max-width:440px; display:none; background:#0e1626; border:1px solid #1d3350; border-radius:14px; padding:16px; }
+  .fname { font-weight:700; word-break:break-all; font-size:15px; }
+  .fsize { color:#8fb8d8; font-size:13px; margin-top:3px; }
+  .barwrap { margin-top:14px; height:16px; background:#16263f; border-radius:99px; overflow:hidden; display:none; }
+  .bar { height:100%; width:0%; background:linear-gradient(90deg,#2e86ab,#f5c518); border-radius:99px; transition:width .2s; }
+  .pct { text-align:center; font-size:14px; margin-top:8px; color:#b9c9dd; display:none; }
+  .btn { margin-top:16px; width:100%; padding:14px; font-size:17px; font-weight:800; border:none; border-radius:12px; background:#f5c518; color:#111; cursor:pointer; display:none; }
+  .btn:active { transform:scale(.98); }
+  .btn:disabled { opacity:.5; }
+  .result { margin-top:18px; width:100%; max-width:440px; display:none; background:#0c2417; border:1px solid #1f7a45; border-radius:14px; padding:16px; text-align:center; }
+  .result .ok { font-size:20px; font-weight:800; color:#4ade80; }
+  .link { margin-top:10px; background:#08130c; border:1px solid #1f7a45; border-radius:10px; padding:10px; font-size:13px; word-break:break-all; color:#a7f3c9; }
+  .copybtn { margin-top:12px; width:100%; padding:13px; font-size:16px; font-weight:800; border:none; border-radius:12px; background:#22c55e; color:#06280f; cursor:pointer; }
+  .note { margin-top:12px; font-size:13px; color:#8fb8d8; line-height:1.5; }
+  .err { margin-top:14px; color:#f87171; font-size:14px; display:none; text-align:center; max-width:440px; }
+  footer { margin-top:auto; padding-top:34px; color:#5f7896; font-size:13px; }
+</style>
+</head>
+<body>
+  <div class="logo">📤</div>
+  <h1>Shubham <span>File Share</span></h1>
+  <div class="by">by Shubham</div>
+  <div class="tag">Badi file (100 MB se upar wali bhi) yahan daalo,<br>link milega — wo link chat me bhej do, kaam ho jayega.</div>
+
+  <div class="drop" id="drop">
+    <div class="big">📁</div>
+    <div class="t1">File Chuno ya Yahan Daalo</div>
+    <div class="t2">Video, photo, ZIP — koi bhi file</div>
+  </div>
+  <input type="file" id="fileInput">
+
+  <div class="info" id="info">
+    <div class="fname" id="fname"></div>
+    <div class="fsize" id="fsize"></div>
+    <div class="barwrap" id="barwrap"><div class="bar" id="bar"></div></div>
+    <div class="pct" id="pct"></div>
+    <button class="btn" id="uploadBtn">⬆️ Upload Karo</button>
+  </div>
+
+  <div class="err" id="err"></div>
+
+  <div class="result" id="result">
+    <div class="ok">✅ Upload Ho Gaya!</div>
+    <div class="link" id="linkText"></div>
+    <button class="copybtn" id="copyBtn">📋 Link Copy Karo</button>
+    <div class="note">Ye link copy karke chat me bhej do.<br>File is link par <b>6 din</b> tak rahegi.</div>
+  </div>
+
+  <footer>Shubham File Share • Created by Shubham</footer>
+
+<script>
+  var drop = document.getElementById('drop');
+  var fileInput = document.getElementById('fileInput');
+  var info = document.getElementById('info');
+  var fname = document.getElementById('fname');
+  var fsize = document.getElementById('fsize');
+  var barwrap = document.getElementById('barwrap');
+  var bar = document.getElementById('bar');
+  var pct = document.getElementById('pct');
+  var uploadBtn = document.getElementById('uploadBtn');
+  var result = document.getElementById('result');
+  var linkText = document.getElementById('linkText');
+  var copyBtn = document.getElementById('copyBtn');
+  var err = document.getElementById('err');
+  var chosen = null;
+  var lastLink = '';
+
+  function fmtSize(b){
+    if (b < 1024) return b + ' B';
+    if (b < 1024*1024) return (b/1024).toFixed(1) + ' KB';
+    if (b < 1024*1024*1024) return (b/(1024*1024)).toFixed(1) + ' MB';
+    return (b/(1024*1024*1024)).toFixed(2) + ' GB';
+  }
+
+  function pick(file){
+    if (!file) return;
+    chosen = file;
+    err.style.display = 'none';
+    result.style.display = 'none';
+    info.style.display = 'block';
+    barwrap.style.display = 'none';
+    pct.style.display = 'none';
+    bar.style.width = '0%';
+    fname.textContent = '📄 ' + file.name;
+    fsize.textContent = 'Size: ' + fmtSize(file.size);
+    uploadBtn.style.display = 'block';
+    uploadBtn.disabled = false;
+    uploadBtn.textContent = '⬆️ Upload Karo';
+  }
+
+  drop.addEventListener('click', function(){ fileInput.click(); });
+  fileInput.addEventListener('change', function(){ pick(fileInput.files[0]); });
+  drop.addEventListener('dragover', function(e){ e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', function(){ drop.classList.remove('over'); });
+  drop.addEventListener('drop', function(e){
+    e.preventDefault(); drop.classList.remove('over');
+    if (e.dataTransfer.files.length) pick(e.dataTransfer.files[0]);
+  });
+
+  uploadBtn.addEventListener('click', function(){
+    if (!chosen) return;
+    uploadBtn.disabled = true;
+    uploadBtn.textContent = '⏳ Upload Ho Raha Hai...';
+    err.style.display = 'none';
+    barwrap.style.display = 'block';
+    pct.style.display = 'block';
+    pct.textContent = '0%';
+
+    var bin = 'shubham-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    var url = 'https://filebin.net/' + bin + '/' + encodeURIComponent(chosen.name);
+    lastLink = url;
+
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', url, true);
+    xhr.setRequestHeader('Content-Type', 'text/plain');
+    xhr.upload.onprogress = function(e){
+      if (e.lengthComputable) {
+        var p = Math.round(e.loaded / e.total * 100);
+        bar.style.width = p + '%';
+        pct.textContent = p + '% — ' + fmtSize(e.loaded) + ' / ' + fmtSize(e.total);
+      }
+    };
+    xhr.onload = function(){
+      if (xhr.status >= 200 && xhr.status < 300) {
+        bar.style.width = '100%';
+        pct.textContent = '100% — Complete!';
+        uploadBtn.style.display = 'none';
+        linkText.textContent = lastLink;
+        result.style.display = 'block';
+        result.scrollIntoView({behavior:'smooth'});
+      } else {
+        showErr('Upload fail ho gaya (code ' + xhr.status + '). Dobara try karo.');
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = '⬆️ Phir Se Try Karo';
+      }
+    };
+    xhr.onerror = function(){
+      showErr('Network error — net check karke dobara try karo.');
+      uploadBtn.disabled = false;
+      uploadBtn.textContent = '⬆️ Phir Se Try Karo';
+    };
+    xhr.send(chosen);
+  });
+
+  function showErr(msg){
+    err.textContent = '❌ ' + msg;
+    err.style.display = 'block';
+  }
+
+  copyBtn.addEventListener('click', function(){
+    function done(){ copyBtn.textContent = '✅ Copy Ho Gaya!'; setTimeout(function(){ copyBtn.textContent = '📋 Link Copy Karo'; }, 2000); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lastLink).then(done, function(){ fallback(); done(); });
+    } else { fallback(); done(); }
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = lastLink; document.body.appendChild(ta);
+      ta.select(); try { document.execCommand('copy'); } catch(e){}
+      document.body.removeChild(ta);
+    }
+  });
+</script>
+</body>
+</html>
